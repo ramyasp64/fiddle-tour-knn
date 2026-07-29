@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+project_story_tell.md
+*_100_Questions.md

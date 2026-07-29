@@ -1,94 +1,146 @@
 # Fiddle Tour: Fraudulent Taxi Trip Detection using KNN
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Published-IJDRD%202024-brightgreen?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/Conference-ICADSIS%202022-blue?style=for-the-badge"/>
-</p>
+![Python](https://img.shields.io/badge/Python-3.x-blue?logo=python&logoColor=white)
+![Scikit-learn](https://img.shields.io/badge/Scikit--learn-KNN-orange?logo=scikit-learn&logoColor=white)
+![Published](https://img.shields.io/badge/Published-IJNRD%202024-success)
+![Conference](https://img.shields.io/badge/Presented-ICADSIS%202022-informational)
 
-> **Mini Project** · National Engineering College, India · Feb 2022
-> Published in IJDRD Jan 2024 · Presented at ICADSIS May 2022
+A K-Nearest Neighbours (KNN) based route-matching system that detects taxi fare fraud on local, unmetered routes in and around Tirunelveli, Tamil Nadu, India. The system takes the route a passenger selects, matches it to the closest known route in a curated dataset, looks up that route's real distance and fair price per kilometre, and then judges whether the fare a driver asks for is an overcharge.
 
----
+## Overview
 
-## Project Overview
+Many local taxi routes around Tirunelveli are not metered, so passengers have no reliable way to know what a fair fare should be. Fiddle Tour addresses this with a small, curated knowledge base of local routes. Each route stores its real distance in kilometres and its fair price per kilometre. A KNN classifier identifies which known route the passenger asked for, the system computes the fair fare from that route's stored values, and a transparent rule compares the fair fare against the price the driver is quoting.
 
-The global taxi industry loses significant revenue and passenger trust to unmetered trips, where drivers bypass the fare meter and charge arbitrary amounts. Existing map-matching detection approaches struggled with the non-linear, high-dimensional nature of GPS trajectory data.
+Two ideas sit at the heart of the design:
 
-This project introduces **Fiddle Tour**, a KNN-based fraud detection system for unmetered taxi trips. It replaces the map-matching baseline with a K-Nearest Neighbour classifier trained on engineered trajectory features, achieving improved classification accuracy. This work was later published and formed the foundational study for the larger [AdaBoost and XGBoost thesis project](https://github.com/ramyasp64/fiddle-tour-adaboost-xgboost).
+1. The machine learning part identifies the route. It is framed as an intent-classification problem, the same way a simple chatbot recognises which intent a user typed.
+2. The decision part judges the overcharge. It is a plain arithmetic rule, so every fraud verdict can be explained to a passenger in one sentence.
 
----
+Key characteristics:
 
-## Problem Statement
+- The data is local Tirunelveli-region route data. There are no GPS coordinates and no external map data.
+- Routes are represented as short text intents, for example `from:tirunelveli new bus stand, to:tirunelveli old bus stand, through:bypass`.
+- Route matching is done in Bag-of-Words feature space using KNN with `k = 1` (single nearest neighbour).
+- Fare and fraud logic is transparent arithmetic on top of the KNN match.
 
-- GPS data in urban environments is noisy and sparse
-- Fraudulent routes are deliberately constructed to look legitimate
-- Rule-based map-matching systems produce high false-negative rates
-- Taxi drivers negotiating unmetered fares is difficult to detect from trip data alone
+## The problem
 
----
+Unmetered local taxis create an information gap. The driver knows the route and the going rate, the passenger often does not, and that gap is where overcharging happens. Traditional approaches to this kind of problem rely on GPS map-matching, which tends to be suboptimal for sparse or noisy GPS signals and for the tangled local routes that pass through small towns and bypass roads. Fiddle Tour takes a different route: instead of tracking a trajectory, it recognises the intended trip from a curated list of real local routes and looks up the known fair fare for it.
 
-## Methodology
+## The intent-classification and KNN approach
 
-```
-GPS Trip Data
-    → Data Preprocessing (NLTK tokenisation, stemming, Bag-of-Words)
-    → Feature Engineering (trajectory, distance, fare, route features)
-    → KNN Classification (k optimised via cross-validation)
-    → Model Serialisation (Pickle)
-    → GUI Prediction (Tkinter)
-    → Output: Fraud / Legitimate label
-```
+The route recognition is modelled exactly like a text-intent classifier in a chatbot. Each route is an intent. The passenger's selected trip is a short sentence. The classifier's job is to map that sentence to the matching intent.
 
-**Dataset:** NYC taxi trip data (2,999 records, 8 features including GPS pickup/dropoff coordinates, passenger count, fare amount, and binary fraud label). 75% training / 25% testing split.
+`taxi.json` is an intents file with 55 route entries. Each entry contains:
 
----
+- `tag`: a route label such as `from:tirunelveli new bus stand, to:tirunelveli old bus stand, through:bypass`.
+- `patterns`: the route text used as training input.
+- `responses`: an encoded fare string such as `$6$#20#`.
 
-## Publication and Recognition
+The response encoding is compact:
 
-| | |
-|--|--|
-| **Publication** | "Fiddle Tour: Detection of Fraudulent Taxi Trips using KNN" |
-| **Journal** | International Journal of Novel Research and Development (IJDRD) |
-| **Published** | January 2024 |
-| **Conference** | ICADSIS: International Virtual Conference on Advances in Digital Transformation, Software Technologies and Intelligent IoT Systems |
-| **Presented** | May 2022 |
+- The number between the `$` signs is the route distance in kilometres. In `$6$#20#` that is 6 km.
+- The number between the `#` signs is the price per kilometre in rupees. In `$6$#20#` that is 20 rupees per km.
 
----
+The routes are real local trips around Tirunelveli. They cover destinations including Tirunelveli new bus stand, junction, old bus stand, town, samadhanapuram, ktc nagar, high ground, thachanallur, vannarapettai, pettai, NEC college Kovilpatti, PSN college prancheri, alangulam, sankarnagar, papanasam, nagarcoil, madurai, tenkasi, chennai, coimbatore, thoothukudi and tiruchendur, with both directions of most routes included and several "through" options such as bypass, palayamkottai and murugankurichi.
 
-## Repository Contents
+## How training works
+
+The training script (`Taxi fraud detection training.py`) turns the intents file into a trained model:
+
+1. Load `taxi.json` and tokenise each route pattern with `nltk.word_tokenize`.
+2. Stem each token with the NLTK `LancasterStemmer`, lowercase it, and drop `?`.
+3. Build a sorted, de-duplicated vocabulary of the unique stemmed words, and a sorted list of route labels.
+4. Convert each route into a Bag-of-Words vector: a 1 for each vocabulary word present in that route, a 0 for each word absent. Build a matching one-hot output row over the route labels.
+5. Save the tuple `(words, labels, training, output)` to `taxi.pickle`.
+6. Fit a `KNeighborsClassifier(n_neighbors=1)` from scikit-learn on the Bag-of-Words vectors and their one-hot labels, then pickle the trained model to `knnpickle_file`.
+
+There are no training epochs. KNN is a lazy learner, so training simply stores the labelled points for later comparison.
+
+## How the GUI and fraud detection work
+
+The testing script (`Taxi fraud detection testing.py`) provides a Tkinter GUI titled "Taxi Fault Detection system", sized 700x600 with a white background. It offers:
+
+- A From dropdown, a To dropdown and a Through dropdown, all populated with the local route options.
+- A NON AC / AC choice and an Up / Up and Down (round trip) choice.
+- A text entry for the price asked by the taxi driver.
+
+On submit, the flow is:
+
+1. Build an input string of the form `from:<From> to:<To> through:<Through>`.
+2. Convert it to a Bag-of-Words vector using the saved vocabulary.
+3. Ask the KNN model for the nearest matching route tag.
+4. Read that route's response string, extract the distance (between the `$` signs) and the price per km (between the `#` signs).
+5. Compute the fare:
+   - `total = km * price_per_km`
+   - AC charge, when AC is selected, is 10 percent of the total (`total / 100 * 10`).
+   - Up and Down (round trip) doubles the base fare (`ud = total * 2`).
+
+Fraud rule: with a 50 rupee tolerance buffer, if the price the driver asked is greater than or equal to the fair total plus the AC charge (when AC is selected) plus 50, the system reports "Taxi Fraud detected". Otherwise it reports "Taxi Fraud not detected". Round-trip requests are compared against the doubled fare. If no price is entered, the system just displays the fair fare breakdown.
+
+Worked example: a 6 km route at 20 rupees per km gives a fair total of 120 rupees. With the 50 rupee buffer, any non-AC one-way fare the driver quotes at or above 170 rupees is flagged as fraud.
+
+## Tech stack
+
+- Python 3
+- scikit-learn (`KNeighborsClassifier`, k = 1)
+- NLTK (`word_tokenize`, `LancasterStemmer`)
+- NumPy
+- Pickle
+- Tkinter
+- JSON
+
+## Repository contents
 
 | File | Description |
-|------|-------------|
-| `training.py` | Model training: preprocessing, KNN fitting, Pickle serialisation |
-| `test.py` / `test1.py` | Testing and prediction scripts |
-| `taxi.json` | Trip data used for training and testing |
-| `taxi_dataset_2.csv` | Dataset (2,999 records) |
-| `knnpickle_file` / `taxi.pickle` | Serialised trained models |
-| `Fiddle Tour PPT - Final.pptx` | Full project presentation slides |
-| `FIDDLE TOUR Report.pdf` | Complete project report (PDF) |
-| `Final Project Report.docx` | Complete project report (Word document) |
-| `Miniproject Paper.docx` | The published research paper (Word document) |
+| --- | --- |
+| `Taxi fraud detection training.py` | Loads `taxi.json`, builds the Bag-of-Words vocabulary and vectors, trains the KNN model, saves `taxi.pickle` and `knnpickle_file`. |
+| `Taxi fraud detection testing.py` | Tkinter GUI that predicts the route and runs the fare and fraud logic. |
+| `taxi.json` | Intents file with 55 local route entries and encoded fares. |
+| `taxi.pickle` | Saved `(words, labels, training, output)` from preprocessing. |
+| `knnpickle_file` | The pickled trained KNN model. |
+| `Fiddle Tour PPT.pptx` | Project presentation. |
+| `Fiddle Tour Report.pdf` | Project report. |
+| `Miniproject Paper.docx` | Mini project paper. |
+| `Project Report.docx` | Full project report. |
 
----
+## How to run
 
-## Tech Stack
+1. Install the dependencies:
 
-`Python` `Scikit-learn` `KNN` `NLTK` `NumPy` `Pandas` `Pickle` `Tkinter`
+   ```bash
+   pip install scikit-learn nltk numpy
+   ```
 
----
+2. Download the NLTK tokeniser data (the scripts call `nltk.download('punkt')` on start):
 
-## Related Work
+   ```python
+   import nltk
+   nltk.download('punkt')
+   ```
 
-This is the foundational study for the B.Tech thesis project:
-[Fiddle Tour: AdaBoost and XGBoost](https://github.com/ramyasp64/fiddle-tour-adaboost-xgboost), which extends the approach with ensemble learning and a novel heuristic trajectory construction algorithm for sparse GPS data.
+3. Train the model (this reads `taxi.json` and writes `taxi.pickle` and `knnpickle_file`):
 
----
+   ```bash
+   python "Taxi fraud detection training.py"
+   ```
+
+4. Launch the GUI:
+
+   ```bash
+   python "Taxi fraud detection testing.py"
+   ```
+
+5. Pick a From, To and Through route, choose NON AC / AC and Up / Up and Down, enter the price the driver asked, and submit to see the fare breakdown and the fraud verdict.
+
+## Publication
+
+- "Fiddle Tour: Detection of Fraudulent Taxi Trips using KNN", International Journal of Novel Research and Development (IJNRD / IJDRD), January 2024.
+- Presented at the ICADSIS International Virtual Conference, May 2022.
+- B.Tech mini project, National Engineering College, India.
 
 ## Author
 
-**Ramya Subramanian Porselva Bharathi**
-B.Tech Information Technology · National Engineering College, India
-First-Class Distinction · CGPA 8.65/10
-[LinkedIn](https://www.linkedin.com/in/ramya_sp) · [GitHub](https://github.com/ramyasp64)
+Ramya Subramanian Porselva Bharathi.
+
+This KNN study is the foundation for the later thesis work that uses AdaBoost and XGBoost with trajectory features for the same fraud-detection problem.

@@ -47,14 +47,18 @@ def checkTaxifraud():
         c1 = ""
         c2 = ""
         c3 = ""
-        c1 = inputtxt1.get()
-        c2 = inputtxt2.get()
-        c3 = inputtxt3.get()
+        c1 = clicked.get()
+        c2 = clicked2.get()
+        c3 = clicked3.get()
         c4 = inputtxt4.get()
+        c5 = clicked4.get()
+        c6 = clicked5.get()
         print(c1)
         print(c2)
         print(c3)
         print(c4)
+        print(c5)
+        print(c6)
         inp='2'
         if((c1!="")and(c2!="")and(c3!="")):
             while(q==0):
@@ -110,19 +114,42 @@ def checkTaxifraud():
                     km = int(val1)
                     price = int(val2)
                     total = km*price
+                    acc = ((total/100)*10)
                     print("total")
                     print(total)
                     ud = total*2
+                    
                     if(c4==""):
-                        messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n')
+                        if(c5=="AC"):
+                            messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total} \n AC Charge is(10% of total Amount): {acc}\n Total Amount with AC: {total+acc}\n Total Amount for up and down: {ud+(acc*2)}\n')
+                        else:
+                            messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n')
 
                     else:
                         amt = 0
                         amt = int(c4)
-                        if((amt<(total+50))):
-                            messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n Taxi Fraud not detected\n')
-                        else:
-                            messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n Taxi Fraud detected\n')    
+                        if(c6=="Up"):
+                            if(c5=="AC"):
+                                if((amt<(total+acc+50))):
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n AC Charge is(10% of total Amount): {acc}\n Total Amount with AC: {total+acc}\n Total Amount for up and down: {ud+(acc*2)}\n Taxi Fraud not detected\n')
+                                else:
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n AC Charge is(10% of total Amount): {acc}\n Total Amount with AC: {total+acc}\n Total Amount for up and down: {ud+(acc*2)}\n Taxi Fraud detected\n')    
+                            else:
+                                if((amt<(total+acc+50))):
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n Taxi Fraud not detected\n')
+                                else:
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n Taxi Fraud detected\n')
+                        if(c6=="Up and Down"):
+                            if(c5=="AC"):
+                                if((amt<(ud+acc+50))):
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n AC Charge is(10% of total Amount): {acc}\n Total Amount with AC: {total+acc}\n Total Amount for up and down: {ud+(acc*2)}\n Taxi Fraud not detected\n')
+                                else:
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n AC Charge is(10% of total Amount): {acc}\n Total Amount with AC: {total+acc}\n Total Amount for up and down: {ud+(acc*2)}\n Taxi Fraud detected\n')    
+                            else:
+                                if((amt<(ud+acc+50))):
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n Taxi Fraud not detected\n')
+                                else:
+                                    messagebox.showinfo('message',f'Hi! here is your results\n From: {c1}\n To: {c2}\n Through: {c3} \n Total Distance in kilometers: {km}\n Price per km: {price}\n Total Amount: {total}\n Total Amount for up and down: {ud}\n Taxi Fraud detected\n')
                 else:
                     print("I didn't get that, try again")
         else:
@@ -138,7 +165,7 @@ if(t==0):
     window.title('Taxi Fault Detection system')
       
     # Set window size
-    window.geometry("700x400")
+    window.geometry("700x600")
       
     #Set window background color
     window.config(background = "white")
@@ -148,15 +175,112 @@ if(t==0):
                                 text = "Please fill Inputs",
                                 width = 100, height = 4,
                                 fg = "blue")
+      
+    # Dropdown menu options
+    options = [
+        "tirunelveli new bus stand",
+        "tirunelveli junction",
+        "vannarapettai",
+        "samadhanapuram",
+        "thachanallur",
+        "high ground",
+        "nec college kovilpatti",
+        "psn college prancheri",
+        "pettai",
+        "alangulam",
+        "sankarnagar",
+        "papanasam",
+        "nagarcoil",
+        "madurai",
+        "tenkasi",
+        "chennai",
+        "coimbatore",
+        "thoothukudi",
+        "tiruchendur"
+    ]
+    options2 = [
+        "tirunelveli new bus stand",
+        "tirunelveli old bus stand",
+        "town",
+        "samadhanapuram",
+        "ktc nagar",
+        "high ground",
+        "thachanallur",
+        "nec college kovilpatti",
+        "psn college prancheri",
+        "pettai",
+        "alangulam",
+        "sankarnagar",
+        "papanasam",
+        "nagarcoil",
+        "madurai",
+        "tenkasi",
+        "chennai",
+        "coimbatore",
+        "thoothukudi",
+        "tiruchendur",
+        "tirunelveli junction",
+        "vannarapettai"
+    ]
+    
+    options3 = [
+        "bypass",
+        "palayamkottai",
+        "murugankurichi",
+        "samadhanapuram",
+        "vannarapettai",
+        "sivasakthi road",
+        "munneerpallam",
+        "town",
+        "pettai",
+        "cheranmahadevi",
+        "nanguneri",
+        "virudhunagar",
+        "alangulam",
+        "tiruchirapalli",
+        "madurai",
+        "vagaikulam",
+        "kurumbur"
+    ]
+    options4 = [
+        "NON AC",
+        "AC"
+    ]
+    options5 = [
+        "Up",
+        "Up and Down"
+    ]
+      
+    # datatype of menu text
+    clicked = StringVar()
+    clicked2 = StringVar()
+    clicked3 = StringVar()
+    clicked4 = StringVar()
+    clicked5 = StringVar()
+    
+    # initial menu text
+    clicked.set( "tirunelveli new bus stand" )
+    clicked2.set( "tirunelveli old bus stand" )
+    clicked3.set( "bypass" )
+    clicked4.set( "NON AC" )
+    clicked5.set( "Up" )
+      
+    # Create Dropdown menu
+    drop = OptionMenu( window , clicked , *options )
+    drop2 = OptionMenu( window , clicked2 , *options2 )
+    drop3 = OptionMenu( window , clicked3 , *options3 )
+    drop4 = OptionMenu( window , clicked4 , *options4 )
+    drop5 = OptionMenu( window , clicked5 , *options5 )
+    
     lbl1 = tk.Label(window, text = "From")
-    inputtxt1 = Entry(window)
+    
     lbl2 = tk.Label(window, text = "To")
-    inputtxt2 = Entry(window)
     lbl3 = tk.Label(window, text = "Through")
-    inputtxt3 = Entry(window)
+    lbl5 = tk.Label(window, text = "NON AC / AC ")
     lbl4 = tk.Label(window, text = "Price asked by Taxi driver")
     inputtxt4 = Entry(window)
-  
+    lbl6 = tk.Label(window, text = "Up / Up and Down")
+    
     #inputtxt1.pack()
          
     button_start = Button(window,
@@ -168,19 +292,21 @@ if(t==0):
     # in a table like structure by
     # specifying rows and columns
     label_file_explorer.grid(column = 1, row = 1, padx=5, pady=5)
+    
     lbl1.grid(column = 1, row = 2, padx=5, pady=5)
-    inputtxt1.grid(column = 1, row = 3, padx=5, pady=5)
+    drop.grid(column = 1, row = 3, padx=5, pady=5)
     lbl2.grid(column = 1, row = 8, padx=5, pady=5)
-    inputtxt2.grid(column = 1,row = 9, padx=5, pady=5)
+    drop2.grid(column = 1,row = 9, padx=5, pady=5)
     lbl3.grid(column = 1, row = 11, padx=5, pady=5)
-    inputtxt3.grid(column = 1,row = 12, padx=5, pady=5)
-    lbl4.grid(column = 1, row = 15, padx=5, pady=5)
-    inputtxt4.grid(column = 1,row = 16, padx=5, pady=5)
-    button_start.grid(column = 1,row = 20, padx=5, pady=5)
-      
-    # Let the window wait for any events
+    drop3.grid(column = 1,row = 12, padx=5, pady=5)
+    lbl6.grid(column = 1, row = 15, padx=5, pady=5)
+    drop5.grid(column = 1,row = 17, padx=5, pady=5)
+    
+    lbl4.grid(column = 1, row = 19, padx=5, pady=5)
+    inputtxt4.grid(column = 1,row = 21, padx=5, pady=5)
+    lbl5.grid(column = 1, row = 24, padx=5, pady=5)
+    drop4.grid(column = 1,row = 26, padx=5, pady=5)
+    button_start.grid(column = 1,row = 30, padx=5, pady=5)
     
     
     window.mainloop()
-
-    #checkTaxifraud()
